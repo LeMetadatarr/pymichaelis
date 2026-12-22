@@ -61,6 +61,11 @@ The Portuguese-to-English dictionary has no transcription.
 | `ñ` | `ɲ` | "para nh: linho [l′iñu]" |
 | `g` | `ɡ` | "gato [g′atu]" |
 
+Some entries print the spelling letter ⟨c⟩ in place of a symbol, as in
+`[t′ocu]` for toco. `to_ipa` reads it by its spelling value: `s` before `e`, `ɛ`,
+`i`, `ĩ`, `ẽ` or `j`, and `k` elsewhere. A stress mark between the ⟨c⟩ and the
+next sound does not count.
+
 Every other symbol of the key is already IPA. `to_ipa` raises `UnknownSymbol` on
 a symbol outside the key, and the crawl then stores `ipa` as null beside the raw
 text.

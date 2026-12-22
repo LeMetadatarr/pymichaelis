@@ -87,6 +87,7 @@ def test_stress_moves_to_the_start_of_the_syllable(raw, ipa):
         ("[az′uwcel′ɛsti]", "aˈzuwseˈlɛsti"),
         ("[evolucjon′ismu]", "evolusjoˈnismu"),
         ("[placid′es]", "plasiˈdes"),
+        ("[ipocõdr′iaku]", "ipokõˈdɾiaku"),
     ],
 )
 def test_a_printed_c_takes_its_spelling_value(raw, ipa):
