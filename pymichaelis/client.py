@@ -45,6 +45,7 @@ SUGGESTION_CAP = 5
 
 _LINK_TEXT = re.compile(r"^(?P<text>.*?)(?:<ei>(?P<homograph>\d+)</ei>)?$")
 _LINK_PATH = re.compile(r"^/palavra/(?P<id>[^/]+)/")
+_BRACKETED = re.compile(r"\[[^\]]+\]")
 
 
 class Blocked(RuntimeError):
@@ -60,10 +61,12 @@ def _text(tag: Optional[Tag]) -> Optional[str]:
 
 
 def _parse_link(anchor: Tag) -> Link:
-    href = unquote(urlsplit(anchor["href"]).path)
+    path = _LINK_PATH.match(unquote(urlsplit(anchor.get("href", "")).path))
     match = _LINK_TEXT.match(anchor.decode_contents().strip())
+    if not path or not match:
+        raise Blocked(f"unknown link: {str(anchor)[:200]!r}")
     homograph = match["homograph"]
-    entry_id = _LINK_PATH.match(href)["id"]
+    entry_id = path["id"]
     return Link(
         text=match["text"],
         homograph=int(homograph) if homograph else None,
@@ -75,8 +78,10 @@ def parse_entry(html: str, word: str, dictionary: str, url: str) -> Entry:
     """Parse one page.
 
     Raises:
-        Blocked: The page is neither an entry nor the "not found" page.
+        Blocked: The page is cut, or is neither an entry nor the "not found" page.
     """
+    if "</html>" not in html[-200:]:
+        raise Blocked(f"cut page for {url}: {len(html)} bytes")
     soup = BeautifulSoup(html, "html.parser")
     title = _text(soup.title) or ""
     verbete = soup.select_one("div.verbete")
@@ -92,6 +97,13 @@ def parse_entry(html: str, word: str, dictionary: str, url: str) -> Entry:
     homograph = sibling.get_text() if sibling and sibling.name == "ei" else None
     transcriptions = [tag.get_text() for tag in verbete.find_all("et")]
     raw = transcriptions[0] if transcriptions else None
+    if not raw:
+        # the transcription stands before the part of speech
+        head = verbete.get_text(" ")
+        if verbete.find("cg"):
+            head = head.split(verbete.find("cg").get_text(), 1)[0]
+        if _BRACKETED.search(head):
+            raise Blocked(f"a transcription outside <et> at {url}")
     try:
         ipa = to_ipa(raw) if raw else None
     except UnknownSymbol:
@@ -119,10 +131,15 @@ def parse_suggestions(body: str) -> tuple[str, ...]:
         Blocked: The reply is not the JSON the site's own page expects.
     """
     try:
-        suggestions = json.loads(body)["suggestions"]
+        data = json.loads(body)
+        suggestions = data["suggestions"]
+        known = "error" not in data and (suggestions is None or isinstance(suggestions, list))
+        values = tuple(item["value"] for item in suggestions or ()) if known else ()
+        if not known or not all(isinstance(value, str) and value for value in values):
+            raise ValueError("not a suggestion list")
     except (ValueError, KeyError, TypeError) as error:
         raise Blocked(f"unknown suggest reply: {body[:200]!r}") from error
-    return tuple(item["value"] for item in suggestions or ())
+    return values
 
 
 class Client:
@@ -205,12 +222,13 @@ class Client:
 
     def _fetch_entry(self, dictionary: Dictionary, word: str, url: str) -> Entry:
         response = self._request("GET", url)
-        if response.status_code == 404:
-            return Entry(word, dictionary.name, url, NO_ENTRY)
-        if response.status_code != 200:
+        if response.status_code not in (200, 404):
             raise Blocked(f"HTTP {response.status_code} at {url}")
         response.encoding = "utf-8"
-        return parse_entry(response.text, word, dictionary.name, url)
+        entry = parse_entry(response.text, word, dictionary.name, url)
+        if response.status_code == 404 and entry.status != NO_ENTRY:
+            raise Blocked(f"HTTP 404 with an entry page at {url}")
+        return entry
 
     def lookup(self, dictionary: Dictionary, word: str) -> Entry:
         """Fetch ``word``.
