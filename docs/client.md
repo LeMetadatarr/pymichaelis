@@ -84,7 +84,7 @@ five is the full list for that prefix.
 ## No entry and errors
 
 A missing word gives an `Entry` with the status `no_entry`, or an entry for a
-longer headword. A server problem never gives `no_entry`, except a 404 status.
+longer headword. A server problem never gives `no_entry`.
 
 ```python
 from pymichaelis import DICTIONARIES, Client
@@ -105,8 +105,8 @@ stop. Do not try to get past a block.
 | A redirect | Nothing |
 | A 403 or 429 status, twice within 100 requests | Pauses 120 seconds after the first one, or the `Retry-After` seconds if more |
 | A 5xx status or a network error that continues | Pauses 30, 60, 120, 240, 480 and 900 seconds between tries, 30 minutes in total |
-| Another status that is not 200 (404 for a page is `no_entry`) | Nothing |
-| A page or a suggestion reply that the parser does not know | Nothing |
+| Another status that is not 200. A 404 with the page "Verbete não encontrado" gives `no_entry` | Nothing |
+| A cut page, or a page or suggestion reply that the parser does not know | Nothing |
 
 Each pause prints a line. `to_ipa` raises `UnknownSymbol`, a `ValueError`.
 
