@@ -1,0 +1,52 @@
+[
+ {
+  "url": "https://michaelis.uol.com.br/moderno-espanhol/busca/portugues-espanhol/pessoa/",
+  "status": 200,
+  "body": "<title>pessoa</title><div class='verbete'><e1>pessoa</e1><et>[pes&#8242;o&#1241;]</et><cg>sf</cg></div><div id='lista_verbetes_links'></div>"
+ },
+ {
+  "url": "https://michaelis.uol.com.br/moderno-espanhol/busca/portugues-espanhol/colher/",
+  "status": 200,
+  "body": "<title>colher</title><div class='verbete'><e1>colher</e1><ei>1</ei><et>[ko&#955;&#8242;&#603;r]</et><cg>sf</cg></div><div id='lista_verbetes_links'><a href='/palavra/x2/colher/'>colher<ei>2</ei></a></div>"
+ },
+ {
+  "url": "https://michaelis.uol.com.br/palavra/x2/colher/",
+  "status": 200,
+  "body": "<title>colher</title><div class='verbete'><e1>colher</e1><ei>2</ei><et>[ko&#955;&#8242;er]</et><cg>vt</cg></div><div id='lista_verbetes_links'></div>"
+ },
+ {
+  "url": "https://michaelis.uol.com.br/moderno-espanhol/busca/portugues-espanhol/xqzwv/",
+  "status": 200,
+  "body": "<title>Verbete n&#227;o encontrado</title>"
+ },
+ {
+  "url": "https://michaelis.uol.com.br/suggest/",
+  "status": 200,
+  "query": {
+   "palavra": "pess",
+   "r": 3,
+   "f": 0,
+   "t": 2,
+   "_csrf": ""
+  },
+  "body": {
+   "suggestions": [
+    {
+     "value": "pessoal"
+    },
+    {
+     "value": "pessoa"
+    },
+    {
+     "value": "péssimo"
+    },
+    {
+     "value": "pessimista"
+    },
+    {
+     "value": "pêssego"
+    }
+   ]
+  }
+ }
+]

@@ -17,8 +17,13 @@ Dicionário Escolar, for example `pessoa [pes′oә]`.
 ## Install
 
 ```bash
-uv pip install -e .
+git clone https://github.com/LeMetadatarr/pymichaelis
+cd pymichaelis
+uv venv .venv
+uv pip install --python .venv/bin/python --prerelease=allow -e .
 ```
+
+It needs Python 3.11 or later. The package is not on PyPI.
 
 ## Core operations
 
@@ -63,7 +68,7 @@ python -m pymichaelis.dataset crawl/entries.jsonl michaelis.tsv
 ## Rules
 
 - Send at most one request per second, over one connection, with one crawl at a
-  time. `Client` enforces this. Do not lower `min_interval` below 1.
+  time. `Client` enforces this. Do not set `min_interval` below the default of 1.05.
 - `Blocked` is final. Stop and report it. Do not change the client name, and do
   not use a proxy or an archive copy.
 - Keep `raw` as served. Use `ipa` for comparison only.
