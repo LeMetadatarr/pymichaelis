@@ -61,9 +61,13 @@ def _text(tag: Optional[Tag]) -> Optional[str]:
 
 
 def _parse_link(anchor: Tag) -> Link:
-    path = _LINK_PATH.match(unquote(urlsplit(anchor.get("href", "")).path))
+    try:
+        path = _LINK_PATH.match(unquote(urlsplit(anchor.get("href", "")).path))
+    except ValueError:
+        path = None
     match = _LINK_TEXT.match(anchor.decode_contents().strip())
-    if not path or not match:
+    # an <ei> left in the text holds no number
+    if not path or not match or "<ei>" in match["text"]:
         raise Blocked(f"unknown link: {str(anchor)[:200]!r}")
     homograph = match["homograph"]
     entry_id = path["id"]
@@ -95,12 +99,14 @@ def parse_entry(html: str, word: str, dictionary: str, url: str) -> Entry:
         raise Blocked(f"entry without a headword at {url}")
     sibling = headwords[0].find_next_sibling()
     homograph = sibling.get_text() if sibling and sibling.name == "ei" else None
+    if homograph and not homograph.strip().isdecimal():
+        raise Blocked(f"unknown homograph number at {url}: {homograph[:20]!r}")
     transcriptions = [tag.get_text() for tag in verbete.find_all("et")]
     raw = transcriptions[0] if transcriptions else None
     if not raw:
         # the transcription stands before the part of speech
         head = verbete.get_text(" ")
-        if verbete.find("cg"):
+        if _text(verbete.find("cg")):
             head = head.split(verbete.find("cg").get_text(), 1)[0]
         if _BRACKETED.search(head):
             raise Blocked(f"a transcription outside <et> at {url}")
@@ -210,7 +216,7 @@ class Client:
             raise Blocked(f"repeated HTTP {status} at {url}")
         self._last_refusal = self.requests_sent
         retry_after = response.headers.get("Retry-After", "")
-        pause = max(self.refusal_pause, int(retry_after) if retry_after.isdigit() else 0)
+        pause = max(self.refusal_pause, int(retry_after) if retry_after.isdecimal() else 0)
         print(f"  HTTP {status} at {url}; pausing {pause}s", flush=True)
         time.sleep(pause)
 

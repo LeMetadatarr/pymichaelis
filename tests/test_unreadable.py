@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from pymichaelis import DICTIONARIES, NO_ENTRY, NO_TRANSCRIPTION, Blocked, Client, parse_entry, parse_suggestions
+from pymichaelis import DICTIONARIES, NO_ENTRY, NO_TRANSCRIPTION, Blocked, Client, crawl, parse_entry, parse_suggestions
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SPANISH = DICTIONARIES["espanhol"]
@@ -86,3 +86,45 @@ def test_a_cut_page_stops(name):
     for end in (len(html) - 7, html.index("</title>") + 3000):
         with pytest.raises(Blocked):
             parse(html[:end])
+
+
+@pytest.mark.parametrize("name, old, new", [
+    ("a", "<ei>1</ei>", "<ei>x</ei>"),
+    ("a", "<ei>1</ei>", "<ei>²</ei>"),
+], ids=["letter", "superscript"])
+def test_a_homograph_that_is_no_number_stops(name, old, new):
+    html = page(name)
+    assert old in html
+    with pytest.raises(Blocked, match="homograph"):
+        parse(html.replace(old, new, 1))
+
+
+LINK = 'href="https://michaelis.uol.com.br/palavra/jPyq5/pessoal/"'
+
+
+@pytest.mark.parametrize("old, new", [
+    ("</a>", "<ei>x</ei></a>"),
+    (LINK, 'href="http://["'),
+], ids=["homograph", "address"])
+def test_a_link_that_cannot_be_read_stops(old, new):
+    head, link, tail = page("pessoa").partition(LINK)
+    assert link and old in link + tail
+    with pytest.raises(Blocked, match="link"):
+        parse(head + (link + tail).replace(old, new, 1))
+
+
+def test_an_empty_part_of_speech_is_not_a_crash():
+    html = ("<html><head><title>w</title></head><body><div class='verbete'><e1>w</e1><cg></cg>"
+            "</div></body></html>")
+    assert parse(html).status == NO_TRANSCRIPTION
+
+
+def test_a_crawl_records_the_block(tmp_path):
+    store = crawl.Store(tmp_path)
+    code = crawl._guarded(store, lambda: parse(page("a").replace("<ei>1</ei>", "<ei>x</ei>", 1)))
+    assert code == crawl.EXIT_BLOCKED
+    assert "homograph" in store.stopped_path.read_text(encoding="utf-8")
+
+
+def test_the_saved_missing_page_of_another_dictionary_is_no_entry():
+    assert parse(page("not_found_moderno_espanhol")).status == NO_ENTRY
